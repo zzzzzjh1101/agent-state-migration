@@ -1,0 +1,100 @@
+# Agent State Migration
+
+跨设备 / 跨 agent 的状态迁移工具:把 Hermes、Claude Code、Codex、OpenCode、Cursor、Windsurf 等主流 coding agent 的**记忆、技能、项目规则、配置(脱敏)、会话历史(可选)**打包成一个 zip,传到另一台电脑,让目标 agent 直接学习并恢复到之前的对话状态。**API 密钥永不打包**,恢复后重新配置。
+
+Cross-device / cross-agent state migration: pack memories, skills, project rules, sanitized configs and (optionally) sessions from Hermes, Claude Code, Codex, OpenCode, Cursor, Windsurf and other mainstream coding agents into one zip; restore on another machine so the agent "learns" and picks up where you left off. **API keys are never packed** — reconfigure after restore.
+
+## 支持的主流 agent / Supported agents
+
+| agent | 配置目录(跨平台) | 打包内容 |
+|---|---|---|
+| Hermes | `$HERMES_HOME` 或 `%LOCALAPPDATA%\hermes` / `~/.hermes` | MEMORY.md / USER.md / SOUL.md、skills、config.yaml(脱敏)、会话(CLI 导出) |
+| Claude Code | `~/.claude` | CLAUDE.md、rules/、auto-memory、skills、commands/、agents/、settings(脱敏) |
+| Codex | `~/.codex` | AGENTS.md、prompts/、skills、config.toml(脱敏) |
+| OpenCode | `~/.config/opencode` | AGENTS.md、skills、agents/、commands/、opencode.json(脱敏) |
+| Cursor | `~/.cursor` | rules/、skills、mcp.json(脱敏) |
+| Windsurf | `~/.codeium/windsurf` | skills、memories/、rules/、mcp_config.json(脱敏) |
+| Gemini CLI | `~/.gemini` | GEMINI.md、skills、settings.json(脱敏) |
+| Aider | `~/.aider` + `~/.aider.conf.yml` | CONVENTIONS.md、配置(脱敏) |
+| Continue | `~/.continue` | config.json(脱敏)、skills |
+| Qwen Code | `~/.qwen` | skills |
+
+## 快速开始 / Quick start
+
+```bash
+# 源机器:打包(记忆+技能+规则+配置脱敏)
+python scripts/pack_state.py -o ~/agent-state-pack.zip
+
+# 带上会话历史(恢复到"上一轮对话"的关键,已脱敏)
+python scripts/pack_state.py -o ~/agent-state-pack.zip --with-sessions
+
+# 先看本机有哪些 agent
+python scripts/pack_state.py --list-agents
+```
+
+把 zip 传到目标机器(不含密钥,可放心传输),然后:
+
+```bash
+# 目标机器:自动恢复(自动探测已装 agent)
+python restore_state.py ~/agent-state-pack.zip --target hermes,claude,cursor
+
+# 先看计划不执行
+python restore_state.py ~/agent-state-pack.zip --dry-run
+
+# 覆盖已存在项 / 连同配置、会话一起恢复
+python restore_state.py ~/agent-state-pack.zip --target claude --force --with-configs --with-sessions
+```
+
+**恢复后必须重新配置密钥**(`hermes setup` / `claude auth login` / `codex login` 等),包内所有密钥已替换为 `<REDACTED-BY-PACK>` 占位符。
+
+## 安全设计 / Security
+
+1. **文件名黑名单**:`.env`、`auth.json`、`credentials*`、`id_rsa`、`*.pem`、`*.key`、`*.p12`、`token.json`、`secrets.json`、`.npmrc`/`.pypirc`/`.netrc`/`.pgpass` 等整个文件不打包
+2. **内容级红act**:`api_key`/`token`/`secret`/`password`/`authorization`/`bearer` 等键的值,以及裸密钥串(`sk-*`、`ghp_*`、`AIza*`、`AKIA*`、JWT、`xox*`)全部替换为占位符
+3. **环境变量名引用保留**(如 `api_key_env: ZHIPU_API_KEY`),恢复后配置同名环境变量即可
+4. **zip slip 防护**:恢复器解压时校验所有路径,拒绝 `../` 越界条目
+
+## 技能去重 / Skill dedupe
+
+多个 agent 常手动复制同一批技能(如 hyperframes 系列)。打包时按 (技能名, SKILL.md sha256) 去重,多个 agent 的副本合并为一份并记录归属;同名不同内容保留多份(加 hash 后缀)。恢复时按 manifest 归属只写回该技能所属的 agent,互不污染。
+
+## 验证 / Verify
+
+```bash
+python scripts/verify.py   # 15 项 ad-hoc 回归:去重/归属/密钥剔除/脱敏/dry-run
+```
+
+## 安装为 Hermes skill / Install as a Hermes skill
+
+```bash
+# 直接装(仓库根即 skill 目录)
+hermes skills install https://github.com/zzzzzjh1101/agent-state-migration
+
+# 或克隆到 skills 目录(Hermes 启动时自动识别 SKILL.md)
+git clone --depth 1 https://github.com/zzzzzjh1101/agent-state-migration.git \
+  ~/.hermes/skills/autonomous-ai-agents/agent-state-migration
+```
+
+## 脚本参数 / Script reference
+
+| pack_state.py | 说明 |
+|---|---|
+| `-o, --output` | 输出 zip 路径 |
+| `--with-sessions` | 导出会话历史(脱敏) |
+| `--max-session-mb N` | 会话大小上限(默认 50MB) |
+| `--project-dir DIR` | 额外收集项目级规则(AGENTS.md 等),可重复 |
+| `--include-hermes` | 强制扫描 Hermes 默认路径 |
+| `--list-agents` | 只列出探测结果 |
+
+| restore_state.py | 说明 |
+|---|---|
+| `--target a,b,c` | 目标 agent 列表(默认:自动探测) |
+| `--dry-run` | 只打印计划 |
+| `--with-configs` | 同时恢复配置(含机器特定路径,慎用) |
+| `--with-sessions` | 同时恢复会话历史 |
+| `--yes / -y` | 跳过确认 |
+| `--force / -f` | 覆盖已存在项 |
+
+## License
+
+MIT
