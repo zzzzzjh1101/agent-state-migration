@@ -67,13 +67,22 @@ python scripts/verify.py   # 15 项 ad-hoc 回归:去重/归属/密钥剔除/脱
 ## 安装为 Hermes skill / Install as a Hermes skill
 
 ```bash
-# 直接装(仓库根即 skill 目录)
-hermes skills install https://github.com/zzzzzjh1101/agent-state-migration
+# 添加为受信任源(tap)后安装
+hermes skills tap add zzzzzjh1101/agent-state-migration
+hermes skills install zzzzzjh1101/agent-state-migration
+
+# 或直接用 SKILL.md 直链
+hermes skills install https://raw.githubusercontent.com/zzzzzjh1101/agent-state-migration/main/skills/agent-state-migration/SKILL.md
 
 # 或克隆到 skills 目录(Hermes 启动时自动识别 SKILL.md)
 git clone --depth 1 https://github.com/zzzzzjh1101/agent-state-migration.git \
   ~/.hermes/skills/autonomous-ai-agents/agent-state-migration
 ```
+
+> **注意**:该 skill 的本质是读取/迁移 agent 记忆与配置文件(AGENTS.md、CLAUDE.md 等),
+> 会被 Hermes 的社区技能安全扫描(`skills_guard`)判定为 `persistence` 类风险而拦截自动安装。
+> 这是安全机制的保守策略,非仓库问题。克隆到 skills 目录(上面的 git clone 方式)或
+> 手动放置均可正常使用;本机开发环境不受影响。
 
 ## 脚本参数 / Script reference
 
