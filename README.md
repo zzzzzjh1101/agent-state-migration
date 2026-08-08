@@ -4,6 +4,19 @@
 
 Cross-device / cross-agent state migration: pack memories, skills, project rules, sanitized configs and (optionally) sessions from Hermes, Claude Code, Codex, OpenCode, Cursor, Windsurf and other mainstream coding agents into one zip; restore on another machine so the agent "learns" and picks up where you left off. **API keys are never packed** — reconfigure after restore.
 
+## 它能干什么 / What it does
+
+换电脑、换系统、或换 agent 时,不用从头调教——一键把旧机器的"agent 人格"搬过去:
+
+- **打包记忆**:Hermes 的 `MEMORY.md` / `USER.md` / `SOUL.md`、Claude Code 的 `CLAUDE.md` + `rules/` + 自动记忆、Codex / OpenCode 的 `AGENTS.md`、Windsurf 的 `memories/`、Aider 的 `CONVENTIONS.md`——agent 记住的你、你的偏好、环境细节,全部带走。
+- **打包技能**:所有已安装的 skills(含资源文件、脚本、references)进包;多个 agent 手动复制了同一批技能时**自动去重**(按 SKILL.md 的 sha256),恢复时按归属只写回对应 agent。
+- **打包项目规则**:项目里的 `AGENTS.md` / `CLAUDE.md` / `.cursorrules` / `.windsurf/rules` / `copilot-instructions` 等文档规范一并带走,新机器上 agent 打开项目就懂规矩。
+- **打包配置(脱敏)**:`config.yaml`、`settings.json`、`mcp.json`、`opencode.json` 等配置进包,但所有 `api_key` / `token` / `password` / `secret` 值自动替换为 `<REDACTED-BY-PACK>` 占位符——**密钥永不离开旧机器**。
+- **打包会话(可选)**:`--with-sessions` 导出脱敏后的会话历史(Hermes 走官方 `hermes sessions export --redact`,Claude Code / Codex 直接收集 jsonl),新机器上 `--resume` 接续上一轮对话。
+- **一键恢复**:`restore_state.py` 在目标机器自动探测已安装的 agent,把记忆/技能/规则写回各自标准目录,`--dry-run` 先看计划,`--force` 覆盖,`--with-configs` / `--with-sessions` 按需开启。
+- **安全设计**:文件名黑名单(`.env` / `auth.json` / `*.pem` / `*.key` 等整个文件不打包)+ 内容级红act(键名模式 + 裸密钥串 `sk-*` / `ghp_*` / `AIza*` / JWT 等)+ zip-slip 防护,包可放心走网盘/U盘传输。
+- **零依赖**:纯 Python 标准库,Windows / macOS / Linux 通用,`python scripts/pack_state.py` 直接跑。
+
 ## 支持的主流 agent / Supported agents
 
 | agent | 配置目录(跨平台) | 打包内容 |
