@@ -97,6 +97,15 @@ git clone --depth 1 https://github.com/zzzzzjh1101/agent-state-migration.git \
 > 这是安全机制的保守策略,非仓库问题。克隆到 skills 目录(上面的 git clone 方式)或
 > 手动放置均可正常使用;本机开发环境不受影响。
 
+## 反馈 Bug / 提建议 / 提问 / Feedback
+
+用的时候遇到问题?非常欢迎反馈——每一条 issue 都会认真看:
+
+- **🐛 报 bug**:点 [New Issue](https://github.com/zzzzzjh1101/agent-state-migration/issues/new/choose) 选「Bug 反馈」,按模板填(带上操作系统、Python 版本、报错输出,**记得打码 API key**)
+- **✨ 提功能**:选「功能建议」,说说你想要什么、什么场景下用
+- **💬 提问求助**:不确定是不是 bug?去 [Discussions 讨论区](https://github.com/zzzzzjh1101/agent-state-migration/discussions) 问,回复更快
+- **⭐ 求支持**:觉得有用的话给个 star,就是最大的鼓励
+
 ## 脚本参数 / Script reference
 
 | pack_state.py | 说明 |
